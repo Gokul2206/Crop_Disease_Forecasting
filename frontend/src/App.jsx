@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { GridLayer } from '@deck.gl/aggregation-layers';
@@ -15,7 +15,7 @@ const FREE_SATELLITE_STYLE = {
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
       ],
       tileSize: 256,
-      maxzoom: 15 // Prevents black squares by smoothly upscaling tiles when zoomed in
+      maxzoom: 15
     }
   },
   layers: [
@@ -27,9 +27,19 @@ const FREE_SATELLITE_STYLE = {
   ]
 };
 
+const MAX_STRESS = Math.max(...mockData.map(d => d.stress_level || 0), 1);
+
+function getSeverityMeta(score) {
+  const ratio = score / MAX_STRESS;
+  if (ratio >= 0.67) return { label: 'Severe Fungal Blight', color: '#ff4d4d' };
+  if (ratio >= 0.34) return { label: 'Moderate Crop Stress', color: '#ffd200' };
+  return { label: 'Healthy Canopy', color: '#00dc64' };
+}
+
 export default function App() {
   const mapContainer = useRef(null);
   const mapRef = useRef(null);
+  const [hoverInfo, setHoverInfo] = useState(null);
 
   useEffect(() => {
     if (mapRef.current) return;
@@ -37,7 +47,6 @@ export default function App() {
     const map = new mapboxgl.Map({
       container: mapContainer.current,
       style: FREE_SATELLITE_STYLE,
-      // Satisfies the Mapbox engine's kill switch so it doesn't delete the ESRI map
       accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
       center: [-120.0, 35.0],
       zoom: 14,
@@ -47,7 +56,7 @@ export default function App() {
     });
 
     const overlay = new MapboxOverlay({
-      interleaved: false, // Prevents WebGL depth clashes that cause black tile patches
+      interleaved: false,
       layers: [
         new GridLayer({
           id: 'disease-heatmap',
@@ -56,7 +65,7 @@ export default function App() {
           extruded: true,
           cellSize: 100,
           coverage: 0.85,
-          elevationRange: [20, 180], // Caps max bar height to 180m (default is 1000m)
+          elevationRange: [20, 180],
           elevationScale: 1,
           elevationAggregation: 'MEAN',
           colorAggregation: 'MEAN',
@@ -67,7 +76,18 @@ export default function App() {
             [0, 220, 100, 170],
             [255, 210, 0, 210],
             [255, 45, 45, 240]
-          ]
+          ],
+          onHover: info => {
+            if (info.object) {
+              setHoverInfo({
+                x: info.x,
+                y: info.y,
+                object: info.object
+              });
+            } else {
+              setHoverInfo(null);
+            }
+          }
         })
       ]
     });
@@ -81,16 +101,60 @@ export default function App() {
     };
   }, []);
 
+  const hoveredScore = hoverInfo
+    ? hoverInfo.object.colorValue ?? hoverInfo.object.elevationValue ?? 0
+    : 0;
+  const hoveredMeta = hoverInfo ? getSeverityMeta(hoveredScore) : null;
+  const hoveredCoords = hoverInfo?.object?.position || [0, 0];
+
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
       <div ref={mapContainer} style={{ width: '100%', height: '100%' }} />
+
+      {/* Top-Left Anomaly Alert Panel */}
       <div style={uiStyle}>
         <h2 style={{ margin: '0 0 10px 0', color: '#ff4d4d' }}>🚨 TerraSpectra Anomaly Detected</h2>
         <p style={{ margin: 0, fontSize: '14px', color: '#ccc' }}>
-          Zone 4 shows severe chlorophyll degradation.<br/>
+          Zone 4 shows severe chlorophyll degradation.<br />
           <strong>Predicted: Fungal Blight (3 Weeks Out)</strong>
         </p>
       </div>
+
+      {/* Bottom-Right Severity Legend */}
+      <div style={legendStyle}>
+        <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '13px', color: '#eee' }}>
+          Crop Stress Severity
+        </div>
+        <div style={legendRowStyle}>
+          <span style={{ ...swatchStyle, background: '#00dc64' }} /> Healthy Canopy
+        </div>
+        <div style={legendRowStyle}>
+          <span style={{ ...swatchStyle, background: '#ffd200' }} /> Moderate Stress
+        </div>
+        <div style={legendRowStyle}>
+          <span style={{ ...swatchStyle, background: '#ff4d4d' }} /> Severe Fungal Blight
+        </div>
+      </div>
+
+      {/* Interactive Hover Tooltip */}
+      {hoverInfo && hoveredMeta && (
+        <div
+          style={{
+            ...tooltipStyle,
+            left: hoverInfo.x + 14,
+            top: hoverInfo.y + 14
+          }}
+        >
+          <div style={{ fontWeight: 700, color: hoveredMeta.color, marginBottom: '4px' }}>
+            {hoveredMeta.label}
+          </div>
+          <div>Mean Stress Score: <strong>{Number(hoveredScore).toFixed(2)}</strong></div>
+          <div>Grid Samples: <strong>{hoverInfo.object.count ?? 1}</strong></div>
+          <div style={{ color: '#aaa', fontSize: '11px', marginTop: '4px' }}>
+            GPS: {hoveredCoords[1].toFixed(4)}, {hoveredCoords[0].toFixed(4)}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -107,4 +171,48 @@ const uiStyle = {
   fontFamily: 'system-ui, sans-serif',
   border: '1px solid #444',
   boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
+};
+
+const legendStyle = {
+  position: 'absolute',
+  bottom: 24,
+  right: 20,
+  zIndex: 1,
+  background: 'rgba(20, 20, 20, 0.9)',
+  color: '#ddd',
+  padding: '12px 16px',
+  borderRadius: '8px',
+  fontFamily: 'system-ui, sans-serif',
+  fontSize: '12px',
+  border: '1px solid #444',
+  boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
+};
+
+const legendRowStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  marginTop: '5px'
+};
+
+const swatchStyle = {
+  width: '12px',
+  height: '12px',
+  borderRadius: '3px',
+  display: 'inline-block'
+};
+
+const tooltipStyle = {
+  position: 'absolute',
+  zIndex: 2,
+  pointerEvents: 'none',
+  background: 'rgba(15, 15, 15, 0.94)',
+  color: '#fff',
+  padding: '10px 12px',
+  borderRadius: '6px',
+  fontSize: '12px',
+  fontFamily: 'system-ui, sans-serif',
+  border: '1px solid #555',
+  boxShadow: '0 4px 14px rgba(0,0,0,0.6)',
+  minWidth: '175px'
 };
