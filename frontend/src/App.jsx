@@ -5,6 +5,7 @@ import { GridLayer } from '@deck.gl/aggregation-layers';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 import mockData from './mock_disease_data.json';
+import farmBounds from './farm_bounds.json';
 
 const FREE_SATELLITE_STYLE = {
   version: 8,
@@ -16,6 +17,10 @@ const FREE_SATELLITE_STYLE = {
       ],
       tileSize: 256,
       maxzoom: 15
+    },
+    'geotiff-footprint': {
+      type: 'geojson',
+      data: farmBounds.footprint
     }
   },
   layers: [
@@ -23,6 +28,24 @@ const FREE_SATELLITE_STYLE = {
       id: 'satellite-layer',
       type: 'raster',
       source: 'esri-satellite'
+    },
+    {
+      id: 'geotiff-boundary-fill',
+      type: 'fill',
+      source: 'geotiff-footprint',
+      paint: {
+        'fill-color': '#00e5ff',
+        'fill-opacity': 0.06
+      }
+    },
+    {
+      id: 'geotiff-boundary-line',
+      type: 'line',
+      source: 'geotiff-footprint',
+      paint: {
+        'line-color': '#00e5ff',
+        'line-width': 2.5
+      }
     }
   ]
 };
@@ -48,9 +71,9 @@ export default function App() {
       container: mapContainer.current,
       style: FREE_SATELLITE_STYLE,
       accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
-      center: [-120.0, 35.0],
-      zoom: 14,
-      pitch: 55,
+      center: farmBounds.center,
+      zoom: 13.3,
+      pitch: 52,
       bearing: 15,
       antialias: true
     });
@@ -63,9 +86,9 @@ export default function App() {
           data: mockData,
           pickable: true,
           extruded: true,
-          cellSize: 100,
+          cellSize: 260,
           coverage: 0.85,
-          elevationRange: [20, 180],
+          elevationRange: [30, 260],
           elevationScale: 1,
           elevationAggregation: 'MEAN',
           colorAggregation: 'MEAN',
@@ -111,13 +134,16 @@ export default function App() {
     <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
       <div ref={mapContainer} style={{ width: '100%', height: '100%' }} />
 
-      {/* Top-Left Anomaly Alert Panel */}
+      {/* Top-Left Anomaly Alert & Verified GIS Metadata Panel */}
       <div style={uiStyle}>
-        <h2 style={{ margin: '0 0 10px 0', color: '#ff4d4d' }}>🚨 TerraSpectra Anomaly Detected</h2>
-        <p style={{ margin: 0, fontSize: '14px', color: '#ccc' }}>
+        <h2 style={{ margin: '0 0 8px 0', color: '#ff4d4d' }}>🚨 TerraSpectra Anomaly Detected</h2>
+        <p style={{ margin: '0 0 8px 0', fontSize: '14px', color: '#ccc' }}>
           Zone 4 shows severe chlorophyll degradation.<br />
           <strong>Predicted: Fungal Blight (3 Weeks Out)</strong>
         </p>
+        <div style={{ fontSize: '11px', color: '#00e5ff', borderTop: '1px solid #333', paddingTop: '6px' }}>
+          GIS Verified: {farmBounds.bounds.south}°N–{farmBounds.bounds.north}°N, {farmBounds.bounds.west}°E–{farmBounds.bounds.east}°E
+        </div>
       </div>
 
       {/* Bottom-Right Severity Legend */}
@@ -133,6 +159,9 @@ export default function App() {
         </div>
         <div style={legendRowStyle}>
           <span style={{ ...swatchStyle, background: '#ff4d4d' }} /> Severe Fungal Blight
+        </div>
+        <div style={{ ...legendRowStyle, marginTop: '8px', paddingTop: '6px', borderTop: '1px solid #333' }}>
+          <span style={{ ...swatchStyle, background: 'transparent', border: '2px solid #00e5ff' }} /> GeoTIFF GPS Bounds
         </div>
       </div>
 
@@ -166,7 +195,7 @@ const uiStyle = {
   zIndex: 1,
   background: 'rgba(20, 20, 20, 0.9)',
   color: 'white',
-  padding: '20px',
+  padding: '18px 20px',
   borderRadius: '8px',
   fontFamily: 'system-ui, sans-serif',
   border: '1px solid #444',
@@ -199,7 +228,8 @@ const swatchStyle = {
   width: '12px',
   height: '12px',
   borderRadius: '3px',
-  display: 'inline-block'
+  display: 'inline-block',
+  boxSizing: 'border-box'
 };
 
 const tooltipStyle = {

@@ -1,11 +1,450 @@
 [
-  {"lng": -120.001, "lat": 35.001, "stress_level": 0.2},
-  {"lng": -120.002, "lat": 35.002, "stress_level": 0.4},
-  {"lng": -119.998, "lat": 35.000, "stress_level": 0.8},
-  {"lng": -119.999, "lat": 34.999, "stress_level": 0.9},
-  {"lng": -120.000, "lat": 35.000, "stress_level": 1.0},
-  {"lng": -120.003, "lat": 34.998, "stress_level": 0.7},
-  {"lng": -119.997, "lat": 35.003, "stress_level": 0.3},
-  {"lng": -119.999, "lat": 35.002, "stress_level": 0.85},
-  {"lng": -120.001, "lat": 34.999, "stress_level": 0.95}
+  {
+    "patch_id": 0,
+    "lng": -120.4484,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 1,
+    "lng": -120.4452,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 2,
+    "lng": -120.442,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 3,
+    "lng": -120.4388,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 4,
+    "lng": -120.4356,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 5,
+    "lng": -120.4324,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 6,
+    "lng": -120.4292,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 7,
+    "lng": -120.426,
+    "lat": 36.7484,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 8,
+    "lng": -120.4484,
+    "lat": 36.7452,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 9,
+    "lng": -120.4452,
+    "lat": 36.7452,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 10,
+    "lng": -120.442,
+    "lat": 36.7452,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 11,
+    "lng": -120.4388,
+    "lat": 36.7452,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 12,
+    "lng": -120.4356,
+    "lat": 36.7452,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 13,
+    "lng": -120.4324,
+    "lat": 36.7452,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 14,
+    "lng": -120.4292,
+    "lat": 36.7452,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 15,
+    "lng": -120.426,
+    "lat": 36.7452,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 16,
+    "lng": -120.4484,
+    "lat": 36.742,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 17,
+    "lng": -120.4452,
+    "lat": 36.742,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 18,
+    "lng": -120.442,
+    "lat": 36.742,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 19,
+    "lng": -120.4388,
+    "lat": 36.742,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 20,
+    "lng": -120.4356,
+    "lat": 36.742,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 21,
+    "lng": -120.4324,
+    "lat": 36.742,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 22,
+    "lng": -120.4292,
+    "lat": 36.742,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 23,
+    "lng": -120.426,
+    "lat": 36.742,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 24,
+    "lng": -120.4484,
+    "lat": 36.7388,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 25,
+    "lng": -120.4452,
+    "lat": 36.7388,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 26,
+    "lng": -120.442,
+    "lat": 36.7388,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 27,
+    "lng": -120.4388,
+    "lat": 36.7388,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 28,
+    "lng": -120.4356,
+    "lat": 36.7388,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 29,
+    "lng": -120.4324,
+    "lat": 36.7388,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 30,
+    "lng": -120.4292,
+    "lat": 36.7388,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 31,
+    "lng": -120.426,
+    "lat": 36.7388,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 32,
+    "lng": -120.4484,
+    "lat": 36.7356,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 33,
+    "lng": -120.4452,
+    "lat": 36.7356,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 34,
+    "lng": -120.442,
+    "lat": 36.7356,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 35,
+    "lng": -120.4388,
+    "lat": 36.7356,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 36,
+    "lng": -120.4356,
+    "lat": 36.7356,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 37,
+    "lng": -120.4324,
+    "lat": 36.7356,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 38,
+    "lng": -120.4292,
+    "lat": 36.7356,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 39,
+    "lng": -120.426,
+    "lat": 36.7356,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 40,
+    "lng": -120.4484,
+    "lat": 36.7324,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 41,
+    "lng": -120.4452,
+    "lat": 36.7324,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 42,
+    "lng": -120.442,
+    "lat": 36.7324,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 43,
+    "lng": -120.4388,
+    "lat": 36.7324,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 44,
+    "lng": -120.4356,
+    "lat": 36.7324,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 45,
+    "lng": -120.4324,
+    "lat": 36.7324,
+    "stress_level": 10,
+    "status": "Severe Fungal Blight"
+  },
+  {
+    "patch_id": 46,
+    "lng": -120.4292,
+    "lat": 36.7324,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 47,
+    "lng": -120.426,
+    "lat": 36.7324,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 48,
+    "lng": -120.4484,
+    "lat": 36.7292,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 49,
+    "lng": -120.4452,
+    "lat": 36.7292,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 50,
+    "lng": -120.442,
+    "lat": 36.7292,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 51,
+    "lng": -120.4388,
+    "lat": 36.7292,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 52,
+    "lng": -120.4356,
+    "lat": 36.7292,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 53,
+    "lng": -120.4324,
+    "lat": 36.7292,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 54,
+    "lng": -120.4292,
+    "lat": 36.7292,
+    "stress_level": 5,
+    "status": "Moderate Stress"
+  },
+  {
+    "patch_id": 55,
+    "lng": -120.426,
+    "lat": 36.7292,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 56,
+    "lng": -120.4484,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 57,
+    "lng": -120.4452,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 58,
+    "lng": -120.442,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 59,
+    "lng": -120.4388,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 60,
+    "lng": -120.4356,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 61,
+    "lng": -120.4324,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 62,
+    "lng": -120.4292,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  },
+  {
+    "patch_id": 63,
+    "lng": -120.426,
+    "lat": 36.726,
+    "stress_level": 1,
+    "status": "Healthy Canopy"
+  }
 ]

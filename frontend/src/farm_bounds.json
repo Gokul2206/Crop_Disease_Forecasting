@@ -1,0 +1,46 @@
+{
+  "crs": "EPSG:4326",
+  "center": [
+    -120.4372,
+    36.7372
+  ],
+  "bounds": {
+    "west": -120.45,
+    "south": 36.7244,
+    "east": -120.4244,
+    "north": 36.75
+  },
+  "footprint": {
+    "type": "Feature",
+    "properties": {
+      "name": "TerraSpectra GeoTIFF Footprint"
+    },
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -120.45,
+            36.75
+          ],
+          [
+            -120.4244,
+            36.75
+          ],
+          [
+            -120.4244,
+            36.7244
+          ],
+          [
+            -120.45,
+            36.7244
+          ],
+          [
+            -120.45,
+            36.75
+          ]
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+============================================================
+  TERRASPECTRA — WEEK 2 GIS COORDINATE VALIDATION AUDIT
+============================================================
+
+[1] GeoTIFF Spatial Metadata
+    CRS            : EPSG:4326
+    Dimensions     : 256 x 256 pixels
+    GPS West/East  : -120.450000 to -120.424400
+    GPS South/North: 36.724400 to 36.750000
+
+[2] Patch-to-GPS Coordinate Projection
+    Patches Exported      : 64
+    In-Bounds Alignment   : 64/64 (100.00%)
+    Farm Center (Lng, Lat): [-120.4372, 36.7372]
+    Exported Overlay JSON : ../frontend/src/mock_disease_data.json
+    Exported Bounds JSON  : ../frontend/src/farm_bounds.json
+
+============================================================
+  AUDIT VERDICT: PASS — All 64 Deck.gl cells align exactly
+  with Rasterio GeoTIFF GPS coordinates and farm bounds.
+============================================================
