@@ -1,11 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { GridLayer } from '@deck.gl/aggregation-layers';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import './App.css';
 
 import mockData from './mock_disease_data.json';
 import farmBounds from './farm_bounds.json';
+import analyticsSummary from './analytics_summary.json';
+import NavRail from './components/NavRail';
+import TopBar from './components/TopBar';
+import KpiStrip from './components/KpiStrip';
+import SpectralCard from './components/SpectralCard';
+import ZoneRiskCard from './components/ZoneRiskCard';
+import {
+  TOTAL_ACRES,
+  getSeverityMeta,
+  findNearestPatch,
+  exportSeverePrescriptionCSV
+} from './utils/severity';
+
+const ACRES_PER_PATCH = TOTAL_ACRES / (mockData.length || 1);
 
 const FREE_SATELLITE_STYLE = {
   version: 8,
@@ -34,7 +49,7 @@ const FREE_SATELLITE_STYLE = {
       type: 'fill',
       source: 'geotiff-footprint',
       paint: {
-        'fill-color': '#00e5ff',
+        'fill-color': '#22d3ee',
         'fill-opacity': 0.06
       }
     },
@@ -43,26 +58,53 @@ const FREE_SATELLITE_STYLE = {
       type: 'line',
       source: 'geotiff-footprint',
       paint: {
-        'line-color': '#00e5ff',
+        'line-color': '#22d3ee',
         'line-width': 2.5
       }
     }
   ]
 };
 
-const MAX_STRESS = Math.max(...mockData.map(d => d.stress_level || 0), 1);
-
-function getSeverityMeta(score) {
-  const ratio = score / MAX_STRESS;
-  if (ratio >= 0.67) return { label: 'Severe Fungal Blight', color: '#ff4d4d' };
-  if (ratio >= 0.34) return { label: 'Moderate Crop Stress', color: '#ffd200' };
-  return { label: 'Healthy Canopy', color: '#00dc64' };
-}
+const FULL_RIGHT_NAVS = ['layers', 'spectral', 'training', 'alerts'];
 
 export default function App() {
   const mapContainer = useRef(null);
   const mapRef = useRef(null);
+  const overlayRef = useRef(null);
+
+  const [activeNav, setActiveNav] = useState('dashboard');
+  const [severityFilter, setSeverityFilter] = useState('ALL');
+  const [is3D, setIs3D] = useState(true);
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showBounds, setShowBounds] = useState(true);
   const [hoverInfo, setHoverInfo] = useState(null);
+  const [activePatch, setActivePatch] = useState(
+    () => mockData.find(d => d.stress_level >= 8) || mockData[0]
+  );
+
+  const stats = useMemo(() => {
+    const healthy = mockData.filter(d => d.stress_level < 4).length;
+    const moderate = mockData.filter(d => d.stress_level >= 4 && d.stress_level < 8).length;
+    const severe = mockData.filter(d => d.stress_level >= 8).length;
+    const total = mockData.length || 1;
+    return {
+      total,
+      healthy,
+      moderate,
+      severe,
+      healthyPct: ((healthy / total) * 100).toFixed(1),
+      moderatePct: ((moderate / total) * 100).toFixed(1),
+      severePct: ((severe / total) * 100).toFixed(1),
+      healthyAcres: Math.round(healthy * ACRES_PER_PATCH),
+      moderateAcres: Math.round(moderate * ACRES_PER_PATCH),
+      severeAcres: Math.round(severe * ACRES_PER_PATCH)
+    };
+  }, []);
+
+  const filteredData = useMemo(() => {
+    if (severityFilter === 'ALL') return mockData;
+    return mockData.filter(d => getSeverityMeta(d.stress_level).key === severityFilter);
+  }, [severityFilter]);
 
   useEffect(() => {
     if (mapRef.current) return;
@@ -72,7 +114,7 @@ export default function App() {
       style: FREE_SATELLITE_STYLE,
       accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
       center: farmBounds.center,
-      zoom: 13.3,
+      zoom: 13.1,
       pitch: 52,
       bearing: 15,
       antialias: true
@@ -80,50 +122,147 @@ export default function App() {
 
     const overlay = new MapboxOverlay({
       interleaved: false,
-      layers: [
-        new GridLayer({
-          id: 'disease-heatmap',
-          data: mockData,
-          pickable: true,
-          extruded: true,
-          cellSize: 260,
-          coverage: 0.85,
-          elevationRange: [30, 260],
-          elevationScale: 1,
-          elevationAggregation: 'MEAN',
-          colorAggregation: 'MEAN',
-          getPosition: d => [d.lng, d.lat],
-          getElevationWeight: d => d.stress_level,
-          getColorWeight: d => d.stress_level,
-          colorRange: [
-            [0, 220, 100, 170],
-            [255, 210, 0, 210],
-            [255, 45, 45, 240]
-          ],
-          onHover: info => {
-            if (info.object) {
-              setHoverInfo({
-                x: info.x,
-                y: info.y,
-                object: info.object
-              });
-            } else {
-              setHoverInfo(null);
-            }
-          }
-        })
-      ]
+      layers: []
     });
 
     map.addControl(overlay);
     mapRef.current = map;
+    overlayRef.current = overlay;
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.resize();
+    });
+    resizeObserver.observe(mapContainer.current);
 
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
+      overlayRef.current = null;
     };
   }, []);
 
+  useEffect(() => {
+    if (!overlayRef.current) return;
+
+    const layers = showHeatmap
+      ? [
+          new GridLayer({
+            id: 'disease-heatmap',
+            data: filteredData,
+            pickable: true,
+            extruded: is3D,
+            cellSize: 260,
+            coverage: 0.85,
+            elevationRange: [30, 250],
+            elevationScale: 1,
+            elevationAggregation: 'MEAN',
+            colorAggregation: 'MEAN',
+            colorDomain: [1, 10],
+            getPosition: d => [d.lng, d.lat],
+            getElevationWeight: d => d.stress_level,
+            getColorWeight: d => d.stress_level,
+            colorRange: [
+              [34, 197, 94, 185],
+              [245, 183, 47, 220],
+              [239, 68, 68, 245]
+            ],
+            onHover: info => {
+              if (info.object) {
+                setHoverInfo({ x: info.x, y: info.y, object: info.object });
+              } else {
+                setHoverInfo(null);
+              }
+            },
+            onClick: info => {
+              if (info.object?.position) {
+                const [lng, lat] = info.object.position;
+                setActivePatch(findNearestPatch(mockData, lng, lat));
+              }
+            }
+          })
+        ]
+      : [];
+
+    overlayRef.current.setProps({ layers });
+  }, [filteredData, showHeatmap, is3D]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const applyVisibility = () => {
+      const vis = showBounds ? 'visible' : 'none';
+      if (map.getLayer('geotiff-boundary-fill')) {
+        map.setLayoutProperty('geotiff-boundary-fill', 'visibility', vis);
+      }
+      if (map.getLayer('geotiff-boundary-line')) {
+        map.setLayoutProperty('geotiff-boundary-line', 'visibility', vis);
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      applyVisibility();
+    } else {
+      map.once('load', applyVisibility);
+    }
+  }, [showBounds]);
+
+  useEffect(() => {
+    mapRef.current?.easeTo({
+      pitch: is3D ? 52 : 0,
+      bearing: is3D ? 15 : 0,
+      duration: 450
+    });
+  }, [is3D]);
+
+  const handleResetCamera = () => {
+    mapRef.current?.flyTo({
+      center: farmBounds.center,
+      zoom: 13.1,
+      pitch: is3D ? 52 : 0,
+      bearing: is3D ? 15 : 0,
+      duration: 600
+    });
+  };
+
+  const focusSevereCore = () => {
+    setSeverityFilter('SEVERE');
+    const sample = mockData.find(d => getSeverityMeta(d.stress_level).key === 'SEVERE');
+    if (sample) {
+      setActivePatch(sample);
+      mapRef.current?.flyTo({
+        center: [sample.lng, sample.lat],
+        zoom: 13.6,
+        pitch: is3D ? 52 : 0,
+        duration: 600
+      });
+    }
+  };
+
+  const handleNavChange = navId => {
+    if (navId === 'reset') {
+      setActiveNav('dashboard');
+      setSeverityFilter('ALL');
+      setShowHeatmap(true);
+      setShowBounds(true);
+      handleResetCamera();
+      return;
+    }
+
+    setActiveNav(navId);
+
+    if (navId === 'dashboard') {
+      setSeverityFilter('ALL');
+      handleResetCamera();
+    } else if (navId === 'layers') {
+      setShowBounds(prev => !prev);
+    } else if (navId === 'alerts') {
+      focusSevereCore();
+    }
+  };
+
+  const fullRightMode = FULL_RIGHT_NAVS.includes(activeNav);
   const hoveredScore = hoverInfo
     ? hoverInfo.object.colorValue ?? hoverInfo.object.elevationValue ?? 0
     : 0;
@@ -131,118 +270,133 @@ export default function App() {
   const hoveredCoords = hoverInfo?.object?.position || [0, 0];
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
-      <div ref={mapContainer} style={{ width: '100%', height: '100%' }} />
+    <div className="bento-app">
+      <NavRail
+        activeNav={activeNav}
+        onNavChange={handleNavChange}
+        severeCount={stats.severe}
+      />
 
-      {/* Top-Left Anomaly Alert & Verified GIS Metadata Panel */}
-      <div style={uiStyle}>
-        <h2 style={{ margin: '0 0 8px 0', color: '#ff4d4d' }}>🚨 TerraSpectra Anomaly Detected</h2>
-        <p style={{ margin: '0 0 8px 0', fontSize: '14px', color: '#ccc' }}>
-          Zone 4 shows severe chlorophyll degradation.<br />
-          <strong>Predicted: Fungal Blight (3 Weeks Out)</strong>
-        </p>
-        <div style={{ fontSize: '11px', color: '#00e5ff', borderTop: '1px solid #333', paddingTop: '6px' }}>
-          GIS Verified: {farmBounds.bounds.south}°N–{farmBounds.bounds.north}°N, {farmBounds.bounds.west}°E–{farmBounds.bounds.east}°E
+      <div className="bento-main-col">
+        <TopBar
+          totalAcres={TOTAL_ACRES}
+          crs={farmBounds.crs}
+          onExportPrescription={() => exportSeverePrescriptionCSV(mockData)}
+          onResetCamera={handleResetCamera}
+        />
+
+        <div className="bento-content">
+          <KpiStrip
+            stats={stats}
+            totalAcres={TOTAL_ACRES}
+            severityFilter={severityFilter}
+            onFilterChange={setSeverityFilter}
+          />
+
+          <div className="bento-workspace">
+            <section className="bento-card">
+              <div className="bento-card-header">
+                <h2 className="bento-card-title">3D Hyperspectral Risk Map</h2>
+                <div className="bento-map-toolbar">
+                  <button
+                    type="button"
+                    onClick={() => setIs3D(prev => !prev)}
+                    className={`bento-tool-pill ${is3D ? 'bento-tool-pill--active' : ''}`}
+                  >
+                    {is3D ? '3D View' : '2D View'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowHeatmap(prev => !prev)}
+                    className={`bento-tool-pill ${showHeatmap ? 'bento-tool-pill--active' : ''}`}
+                  >
+                    Heatmap
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBounds(prev => !prev)}
+                    className={`bento-tool-pill ${showBounds ? 'bento-tool-pill--active' : ''}`}
+                  >
+                    GPS Bounds
+                  </button>
+                </div>
+              </div>
+
+              <div className="bento-map-body">
+                <div ref={mapContainer} className="bento-map-canvas" />
+
+                <div className="bento-map-zoom">
+                  <button
+                    type="button"
+                    onClick={() => mapRef.current?.zoomIn({ duration: 250 })}
+                    className="bento-zoom-btn"
+                    title="Zoom in"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mapRef.current?.zoomOut({ duration: 250 })}
+                    className="bento-zoom-btn"
+                    title="Zoom out"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetCamera}
+                    className="bento-zoom-btn"
+                    title="Reset north & center"
+                  >
+                    ▲
+                  </button>
+                </div>
+
+                <div className="bento-map-footer-bar">
+                  <span className="bento-map-leg">
+                    <span className="bento-swatch bento-swatch--green" /> Healthy
+                  </span>
+                  <span className="bento-map-leg">
+                    <span className="bento-swatch bento-swatch--yellow" /> Moderate
+                  </span>
+                  <span className="bento-map-leg">
+                    <span className="bento-swatch bento-swatch--red" /> Severe
+                  </span>
+                  <span className="bento-map-leg">
+                    <span className="bento-swatch bento-swatch--bounds" /> GeoTIFF
+                  </span>
+                </div>
+
+                {hoverInfo && hoveredMeta && (
+                  <div
+                    className="bento-tooltip"
+                    style={{ left: hoverInfo.x + 14, top: hoverInfo.y + 14 }}
+                  >
+                    <div className="bento-tooltip-title" style={{ color: hoveredMeta.color }}>
+                      {hoveredMeta.zoneName} · {hoveredMeta.shortLabel}
+                    </div>
+                    <div>Stress Score: <strong>{Number(hoveredScore).toFixed(1)} / 10</strong></div>
+                    <div className="bento-tooltip-sub">
+                      {hoveredCoords[1].toFixed(4)}°N, {hoveredCoords[0].toFixed(4)}°E
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <div className="bento-right-col">
+              {!fullRightMode && <SpectralCard activePatch={activePatch} />}
+              <ZoneRiskCard
+                activePatch={activePatch}
+                activeNav={activeNav}
+                analyticsSummary={analyticsSummary}
+                fullRightMode={fullRightMode}
+                onBackToDashboard={() => handleNavChange('dashboard')}
+              />
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Bottom-Right Severity Legend */}
-      <div style={legendStyle}>
-        <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '13px', color: '#eee' }}>
-          Crop Stress Severity
-        </div>
-        <div style={legendRowStyle}>
-          <span style={{ ...swatchStyle, background: '#00dc64' }} /> Healthy Canopy
-        </div>
-        <div style={legendRowStyle}>
-          <span style={{ ...swatchStyle, background: '#ffd200' }} /> Moderate Stress
-        </div>
-        <div style={legendRowStyle}>
-          <span style={{ ...swatchStyle, background: '#ff4d4d' }} /> Severe Fungal Blight
-        </div>
-        <div style={{ ...legendRowStyle, marginTop: '8px', paddingTop: '6px', borderTop: '1px solid #333' }}>
-          <span style={{ ...swatchStyle, background: 'transparent', border: '2px solid #00e5ff' }} /> GeoTIFF GPS Bounds
-        </div>
-      </div>
-
-      {/* Interactive Hover Tooltip */}
-      {hoverInfo && hoveredMeta && (
-        <div
-          style={{
-            ...tooltipStyle,
-            left: hoverInfo.x + 14,
-            top: hoverInfo.y + 14
-          }}
-        >
-          <div style={{ fontWeight: 700, color: hoveredMeta.color, marginBottom: '4px' }}>
-            {hoveredMeta.label}
-          </div>
-          <div>Mean Stress Score: <strong>{Number(hoveredScore).toFixed(2)}</strong></div>
-          <div>Grid Samples: <strong>{hoverInfo.object.count ?? 1}</strong></div>
-          <div style={{ color: '#aaa', fontSize: '11px', marginTop: '4px' }}>
-            GPS: {hoveredCoords[1].toFixed(4)}, {hoveredCoords[0].toFixed(4)}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
-
-const uiStyle = {
-  position: 'absolute',
-  top: 20,
-  left: 20,
-  zIndex: 1,
-  background: 'rgba(20, 20, 20, 0.9)',
-  color: 'white',
-  padding: '18px 20px',
-  borderRadius: '8px',
-  fontFamily: 'system-ui, sans-serif',
-  border: '1px solid #444',
-  boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
-};
-
-const legendStyle = {
-  position: 'absolute',
-  bottom: 24,
-  right: 20,
-  zIndex: 1,
-  background: 'rgba(20, 20, 20, 0.9)',
-  color: '#ddd',
-  padding: '12px 16px',
-  borderRadius: '8px',
-  fontFamily: 'system-ui, sans-serif',
-  fontSize: '12px',
-  border: '1px solid #444',
-  boxShadow: '0 4px 12px rgba(0,0,0,0.45)'
-};
-
-const legendRowStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  marginTop: '5px'
-};
-
-const swatchStyle = {
-  width: '12px',
-  height: '12px',
-  borderRadius: '3px',
-  display: 'inline-block',
-  boxSizing: 'border-box'
-};
-
-const tooltipStyle = {
-  position: 'absolute',
-  zIndex: 2,
-  pointerEvents: 'none',
-  background: 'rgba(15, 15, 15, 0.94)',
-  color: '#fff',
-  padding: '10px 12px',
-  borderRadius: '6px',
-  fontSize: '12px',
-  fontFamily: 'system-ui, sans-serif',
-  border: '1px solid #555',
-  boxShadow: '0 4px 14px rgba(0,0,0,0.6)',
-  minWidth: '175px'
-};

@@ -1,0 +1,37 @@
+{
+  "totalAcreageAtRisk": 90.0,
+  "acreageBySeverity": [
+    {
+      "level": "High",
+      "acres": 40.0,
+      "color": "#dc2626"
+    },
+    {
+      "level": "Moderate",
+      "acres": 50.0,
+      "color": "#f59e0b"
+    },
+    {
+      "level": "Low",
+      "acres": 70.0,
+      "color": "#22c55e"
+    }
+  ],
+  "chemicalAnomalies": [
+    {
+      "chemical": "Chlorophyll Degradation",
+      "acres": 40.0,
+      "score": 0.44
+    },
+    {
+      "chemical": "NIR Canopy Drop",
+      "acres": 90.0,
+      "score": 0.99
+    },
+    {
+      "chemical": "Fungal Blight Signature",
+      "acres": 40.0,
+      "score": 0.44
+    }
+  ]
+}

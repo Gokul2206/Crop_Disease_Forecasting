@@ -1,59 +1,106 @@
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
-class Hyperspectral3DCNN(nn.Module):
-    def __init__(self, num_classes=3):
-        super(Hyperspectral3DCNN, self).__init__()
-        
-        # 1st 3D Convolutional Block
-        # Expects input: (Batch, 1 Channel, 30 Bands, 32 Height, 32 Width)
-        self.conv1 = nn.Conv3d(in_channels=1, out_channels=16, kernel_size=(3, 3, 3), padding=1)
-        self.pool1 = nn.MaxPool3d(kernel_size=(2, 2, 2))
-        
-        # 2nd 3D Convolutional Block
-        self.conv2 = nn.Conv3d(in_channels=16, out_channels=32, kernel_size=(3, 3, 3), padding=1)
-        self.pool2 = nn.MaxPool3d(kernel_size=(2, 2, 2))
-        
-        # Fully Connected Layers for Classification
-        # After two 2x2x2 pooling layers, the 30x32x32 patch shrinks to 7x8x8
-        flattened_size = 32 * 7 * 8 * 8 
-        self.fc1 = nn.Linear(flattened_size, 128)
-        self.dropout = nn.Dropout(0.5) # Prevents overfitting on the mock data
-        self.fc2 = nn.Linear(128, num_classes)
+
+class TerraSpectraHybrid3DCNNViT(nn.Module):
+    """
+    Hybrid 3D-CNN + Vision Transformer (ViT) for hyperspectral crop disease forecasting.
+    - Stage 1 (3D-CNN): Captures local spatial-spectral canopy patterns.
+    - Stage 2 (ViT Encoder): Uses multi-head self-attention across deep spectral tokens.
+    """
+
+    def __init__(
+        self,
+        num_classes=3,
+        num_spectral_tokens=15,
+        embed_dim=64,
+        num_heads=4,
+        num_transformer_layers=2,
+        dropout=0.1,
+    ):
+        super().__init__()
+
+        # Stage 1: 3D-CNN Spatial-Spectral Feature Extractor
+        self.cnn3d = nn.Sequential(
+            nn.Conv3d(1, 16, kernel_size=(3, 3, 3), padding=1),
+            nn.BatchNorm3d(16),
+            nn.GELU(),
+            nn.MaxPool3d(kernel_size=(1, 2, 2)),  # (B, 16, 30, 16, 16)
+
+            nn.Conv3d(16, 32, kernel_size=(3, 3, 3), padding=1),
+            nn.BatchNorm3d(32),
+            nn.GELU(),
+            nn.MaxPool3d(kernel_size=(2, 2, 2)),  # (B, 32, 15, 8, 8)
+        )
+
+        # Preserve spectral sequence length while pooling spatial map to 2x2 quadrants
+        self.spectral_pool = nn.AdaptiveAvgPool3d((num_spectral_tokens, 2, 2))
+
+        # Stage 2: Spectral Token Embedding + [CLS] Token + Positional Encoding
+        token_raw_dim = 32 * 2 * 2  # 128 features per spectral token
+        self.token_proj = nn.Linear(token_raw_dim, embed_dim)
+        self.cls_token = nn.Parameter(torch.randn(1, 1, embed_dim) * 0.02)
+        self.pos_embedding = nn.Parameter(
+            torch.randn(1, num_spectral_tokens + 1, embed_dim) * 0.02
+        )
+        self.embed_dropout = nn.Dropout(dropout)
+
+        # Stage 3: Vision Transformer (ViT) Encoder for Global Spectral Attention
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=embed_dim,
+            nhead=num_heads,
+            dim_feedforward=embed_dim * 2,
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+        )
+        self.vit_encoder = nn.TransformerEncoder(
+            encoder_layer,
+            num_layers=num_transformer_layers,
+        )
+
+        # Stage 4: Classification Head
+        self.norm = nn.LayerNorm(embed_dim)
+        self.classifier = nn.Linear(embed_dim, num_classes)
 
     def forward(self, x):
-        # The DataLoader provides (Batch, Bands, H, W).
-        # A 3D-CNN requires (Batch, Channels, Depth, H, W). 
-        # We use unsqueeze(1) to add a single grayscale-style channel dimension.
-        x = x.unsqueeze(1) 
-        
-        # Pass through spatial-spectral feature extractors
-        x = self.pool1(F.relu(self.conv1(x)))
-        x = self.pool2(F.relu(self.conv2(x)))
-        
-        # Flatten and classify
-        x = torch.flatten(x, 1)
-        x = F.relu(self.fc1(x))
-        x = self.dropout(x)
-        logits = self.fc2(x)
-        
-        return logits
+        # Accept (B, Bands, H, W) from HyperspectralDataset or (B, 1, Bands, H, W)
+        if x.dim() == 4:
+            x = x.unsqueeze(1)
+
+        # 3D-CNN spatial-spectral extraction -> (B, 32, 15, 2, 2)
+        x = self.cnn3d(x)
+        x = self.spectral_pool(x)
+
+        # Reorder into spectral sequence -> (B, 15, 128) -> (B, 15, 64)
+        b = x.size(0)
+        x = x.permute(0, 2, 1, 3, 4).contiguous().flatten(2)
+        x = self.token_proj(x)
+
+        # Prepend [CLS] token and add positional embeddings -> (B, 16, 64)
+        cls_tokens = self.cls_token.expand(b, -1, -1)
+        x = torch.cat([cls_tokens, x], dim=1)
+        x = self.embed_dropout(x + self.pos_embedding)
+
+        # Global self-attention across spectral tokens -> (B, 16, 64)
+        x = self.vit_encoder(x)
+
+        # Classify from the [CLS] summary representation -> (B, num_classes)
+        cls_out = self.norm(x[:, 0])
+        return self.classifier(cls_out)
+
+
+# Backward-compatible alias so train.py and extraction_audit.py work seamlessly
+Hyperspectral3DCNN = TerraSpectraHybrid3DCNNViT
+
 
 if __name__ == "__main__":
-    print("🧠 TerraSpectra: Compiling 3D-CNN Architecture...")
-    
-    # 1. Initialize the model
-    model = Hyperspectral3DCNN(num_classes=3)
-    print("Model initialized successfully.")
-    
-    # 2. Create a mock tensor matching your exact DataLoader output
-    # (16 images, 30 spectral bands, 32x32 pixels)
-    mock_batch = torch.randn(16, 30, 32, 32)
-    print(f"Input Shape: {mock_batch.shape}")
-    
-    # 3. Perform a forward pass
-    predictions = model(mock_batch)
-    
-    print(f"Output Shape: {predictions.shape}")
-    print("✅ Forward pass successful! Architecture is stable.")
+    print("🧠 TerraSpectra: Testing Hybrid 3D-CNN + ViT Architecture...")
+    model = TerraSpectraHybrid3DCNNViT(num_classes=3)
+    dummy_batch = torch.randn(16, 30, 32, 32)
+    output = model(dummy_batch)
+
+    total_params = sum(p.numel() for p in model.parameters())
+    print(f"Input Shape : {dummy_batch.shape}")
+    print(f"Output Shape: {output.shape}")
+    print(f"Total Params: {total_params:,}")

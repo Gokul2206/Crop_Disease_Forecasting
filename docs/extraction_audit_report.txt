@@ -12,13 +12,13 @@
 [2] Patch Extraction & 3D-CNN Model Footprint
     Total 32x32 Patches : 64
     Single Patch Shape  : (30, 32, 32) (120.00 KB)
-    3D-CNN Parameters   : 1,849,827
-    Weights + Gradients : 14.11 MB (float32)
+    3D-CNN Parameters   : 91,011
+    Weights + Gradients : 0.69 MB (float32)
 
 [3] Training Batch Stress Test (Forward + Loss + Backward)
-    Batch Size  8 | Batches: 8 | Input Tensor: 0.94 MB | Python Peak: 0.03 MB | Epoch Time: 0.712s | Status: PASS
-    Batch Size 16 | Batches: 4 | Input Tensor: 1.88 MB | Python Peak: 0.01 MB | Epoch Time: 0.322s | Status: PASS
-    Batch Size 32 | Batches: 2 | Input Tensor: 3.75 MB | Python Peak: 0.02 MB | Epoch Time: 0.359s | Status: PASS
+    Batch Size  8 | Batches: 8 | Input Tensor: 0.94 MB | Python Peak: 0.05 MB | Epoch Time: 1.891s | Status: PASS
+    Batch Size 16 | Batches: 4 | Input Tensor: 1.88 MB | Python Peak: 0.02 MB | Epoch Time: 0.691s | Status: PASS
+    Batch Size 32 | Batches: 2 | Input Tensor: 3.75 MB | Python Peak: 0.02 MB | Epoch Time: 0.733s | Status: PASS
 
 ============================================================
   AUDIT VERDICT: PASS — 3D tensor batches train cleanly
