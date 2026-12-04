@@ -2,11 +2,46 @@ import torch
 import torch.nn as nn
 
 
+class SpectralTransformerBlock(nn.Module):
+    """Pre-Norm Vision Transformer block that optionally returns attention maps."""
+
+    def __init__(self, embed_dim=64, num_heads=4, dropout=0.1):
+        super().__init__()
+        self.norm1 = nn.LayerNorm(embed_dim)
+        self.attn = nn.MultiheadAttention(
+            embed_dim=embed_dim,
+            num_heads=num_heads,
+            dropout=dropout,
+            batch_first=True,
+        )
+        self.norm2 = nn.LayerNorm(embed_dim)
+        self.ffn = nn.Sequential(
+            nn.Linear(embed_dim, embed_dim * 2),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(embed_dim * 2, embed_dim),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x, need_weights=False):
+        normed = self.norm1(x)
+        attn_out, attn_weights = self.attn(
+            normed,
+            normed,
+            normed,
+            need_weights=need_weights,
+            average_attn_weights=True,
+        )
+        x = x + attn_out
+        x = x + self.ffn(self.norm2(x))
+        return x, attn_weights
+
+
 class TerraSpectraHybrid3DCNNViT(nn.Module):
     """
     Hybrid 3D-CNN + Vision Transformer (ViT) for hyperspectral crop disease forecasting.
-    - Stage 1 (3D-CNN): Captures local spatial-spectral canopy patterns.
-    - Stage 2 (ViT Encoder): Uses multi-head self-attention across deep spectral tokens.
+    - Stage 1 (3D-CNN): Captures local spatial-spectral canopy features.
+    - Stage 2 (ViT Encoder): Models global cross-spectrum correlations via self-attention.
     """
 
     def __init__(
@@ -45,62 +80,66 @@ class TerraSpectraHybrid3DCNNViT(nn.Module):
         )
         self.embed_dropout = nn.Dropout(dropout)
 
-        # Stage 3: Vision Transformer (ViT) Encoder for Global Spectral Attention
-        encoder_layer = nn.TransformerEncoderLayer(
-            d_model=embed_dim,
-            nhead=num_heads,
-            dim_feedforward=embed_dim * 2,
-            dropout=dropout,
-            activation="gelu",
-            batch_first=True,
-        )
-        self.vit_encoder = nn.TransformerEncoder(
-            encoder_layer,
-            num_layers=num_transformer_layers,
-        )
+        # Stage 3: Vision Transformer (ViT) Encoder with Extractable Attention
+        self.transformer_blocks = nn.ModuleList([
+            SpectralTransformerBlock(
+                embed_dim=embed_dim,
+                num_heads=num_heads,
+                dropout=dropout,
+            )
+            for _ in range(num_transformer_layers)
+        ])
 
         # Stage 4: Classification Head
         self.norm = nn.LayerNorm(embed_dim)
         self.classifier = nn.Linear(embed_dim, num_classes)
 
-    def forward(self, x):
-        # Accept (B, Bands, H, W) from HyperspectralDataset or (B, 1, Bands, H, W)
+    def forward(self, x, return_attention=False):
         if x.dim() == 4:
             x = x.unsqueeze(1)
 
-        # 3D-CNN spatial-spectral extraction -> (B, 32, 15, 2, 2)
+        # 3D-CNN extraction -> (B, 32, 15, 2, 2)
         x = self.cnn3d(x)
         x = self.spectral_pool(x)
 
-        # Reorder into spectral sequence -> (B, 15, 128) -> (B, 15, 64)
+        # Spectral sequence tokens -> (B, 15, 128) -> (B, 15, 64)
         b = x.size(0)
         x = x.permute(0, 2, 1, 3, 4).contiguous().flatten(2)
         x = self.token_proj(x)
 
-        # Prepend [CLS] token and add positional embeddings -> (B, 16, 64)
+        # Prepend [CLS] token + positional embeddings -> (B, 16, 64)
         cls_tokens = self.cls_token.expand(b, -1, -1)
         x = torch.cat([cls_tokens, x], dim=1)
         x = self.embed_dropout(x + self.pos_embedding)
 
-        # Global self-attention across spectral tokens -> (B, 16, 64)
-        x = self.vit_encoder(x)
+        # Multi-head self-attention across spectral tokens
+        last_attn = None
+        for idx, block in enumerate(self.transformer_blocks):
+            is_last = idx == len(self.transformer_blocks) - 1
+            x, attn = block(x, need_weights=(return_attention and is_last))
+            if is_last:
+                last_attn = attn
 
-        # Classify from the [CLS] summary representation -> (B, num_classes)
         cls_out = self.norm(x[:, 0])
-        return self.classifier(cls_out)
+        logits = self.classifier(cls_out)
+
+        if return_attention:
+            return logits, last_attn
+        return logits
 
 
-# Backward-compatible alias so train.py and extraction_audit.py work seamlessly
+# Backward-compatible alias for train.py and extraction_audit.py
 Hyperspectral3DCNN = TerraSpectraHybrid3DCNNViT
 
 
 if __name__ == "__main__":
-    print("🧠 TerraSpectra: Testing Hybrid 3D-CNN + ViT Architecture...")
+    print("TerraSpectra: Testing Hybrid 3D-CNN + ViT with Extractable Attention...")
     model = TerraSpectraHybrid3DCNNViT(num_classes=3)
     dummy_batch = torch.randn(16, 30, 32, 32)
-    output = model(dummy_batch)
+    logits, attn_map = model(dummy_batch, return_attention=True)
 
     total_params = sum(p.numel() for p in model.parameters())
-    print(f"Input Shape : {dummy_batch.shape}")
-    print(f"Output Shape: {output.shape}")
-    print(f"Total Params: {total_params:,}")
+    print(f"Input Shape    : {dummy_batch.shape}")
+    print(f"Logits Shape   : {logits.shape}")
+    print(f"Attention Shape: {attn_map.shape}")
+    print(f"Total Params   : {total_params:,}")

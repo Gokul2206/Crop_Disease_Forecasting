@@ -1,0 +1,18 @@
+================================================================
+  TERRASPECTRA — WEEK 3 ViT ABLATION & ATTENTION AUDIT
+================================================================
+Device          : cuda
+Dataset Split   : 51 train / 13 val patches (30x32x32)
+
+Model Architecture       |   Params | Clean Acc | Noisy+Drop |  Latency
+----------------------------------------------------------------
+Plain 3D-CNN (No ViT)    |   14,499 |   100.00% |     92.31% |    1.0ms
+Hybrid 3D-CNN + ViT      |   91,011 |   100.00% |     38.46% |    2.8ms
+
+Top Cross-Spectrum Attention Tokens ([CLS] -> Spectral Groups):
+  - S1: 0.4086
+  - S2: 0.3429
+  - S3: 0.0164
+
+Saved ViT Attention Heatmap -> C:\Users\gokul\OneDrive\Documents\TerraSpectra\docs\vit_attention_heatmap.png
+================================================================
