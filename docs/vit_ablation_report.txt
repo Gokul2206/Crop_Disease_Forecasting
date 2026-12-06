@@ -1,18 +1,20 @@
-================================================================
-  TERRASPECTRA — WEEK 3 ViT ABLATION & ATTENTION AUDIT
-================================================================
+====================================================================
+  TERRASPECTRA — WEEK 3 ViT ABLATION & SPECTRAL MASKING AUDIT
+====================================================================
 Device          : cuda
+Training Setup  : 35 epochs | AdamW + CosineLR + Spectral Masking
 Dataset Split   : 51 train / 13 val patches (30x32x32)
 
 Model Architecture       |   Params | Clean Acc | Noisy+Drop |  Latency
-----------------------------------------------------------------
-Plain 3D-CNN (No ViT)    |   14,499 |   100.00% |     92.31% |    1.0ms
-Hybrid 3D-CNN + ViT      |   91,011 |   100.00% |     38.46% |    2.8ms
+--------------------------------------------------------------------
+Plain 3D-CNN (No ViT)    |   14,499 |   100.00% |     96.92% |    1.4ms
+Hybrid 3D-CNN + ViT      |   91,011 |   100.00% |     96.92% |    1.9ms
 
+ViT [CLS] Spectral Attention Entropy: 1.170
 Top Cross-Spectrum Attention Tokens ([CLS] -> Spectral Groups):
-  - S1: 0.4086
-  - S2: 0.3429
-  - S3: 0.0164
+  - S1: 0.7549
+  - S2: 0.0227
+  - S3: 0.0172
 
 Saved ViT Attention Heatmap -> C:\Users\gokul\OneDrive\Documents\TerraSpectra\docs\vit_attention_heatmap.png
-================================================================
+====================================================================

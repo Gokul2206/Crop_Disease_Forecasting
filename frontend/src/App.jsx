@@ -5,14 +5,13 @@ import { GridLayer } from '@deck.gl/aggregation-layers';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import './App.css';
 
-import mockData from './mock_disease_data.json';
+import week3Analytics from './week3_analytics.json';
 import farmBounds from './farm_bounds.json';
-import analyticsSummary from './analytics_summary.json';
 import NavRail from './components/NavRail';
 import TopBar from './components/TopBar';
 import KpiStrip from './components/KpiStrip';
 import SpectralCard from './components/SpectralCard';
-import ZoneRiskCard from './components/ZoneRiskCard';
+import AnalyticsCard from './components/AnalyticsCard';
 import {
   TOTAL_ACRES,
   getSeverityMeta,
@@ -20,7 +19,8 @@ import {
   exportSeverePrescriptionCSV
 } from './utils/severity';
 
-const ACRES_PER_PATCH = TOTAL_ACRES / (mockData.length || 1);
+const PATCH_DATA = week3Analytics.patches;
+const ACRES_PER_PATCH = TOTAL_ACRES / (PATCH_DATA.length || 1);
 
 const FREE_SATELLITE_STYLE = {
   version: 8,
@@ -65,8 +65,6 @@ const FREE_SATELLITE_STYLE = {
   ]
 };
 
-const FULL_RIGHT_NAVS = ['layers', 'spectral', 'training', 'alerts'];
-
 export default function App() {
   const mapContainer = useRef(null);
   const mapRef = useRef(null);
@@ -79,14 +77,14 @@ export default function App() {
   const [showBounds, setShowBounds] = useState(true);
   const [hoverInfo, setHoverInfo] = useState(null);
   const [activePatch, setActivePatch] = useState(
-    () => mockData.find(d => d.stress_level >= 8) || mockData[0]
+    () => PATCH_DATA.find(d => d.stress_level >= 8) || PATCH_DATA[0]
   );
 
   const stats = useMemo(() => {
-    const healthy = mockData.filter(d => d.stress_level < 4).length;
-    const moderate = mockData.filter(d => d.stress_level >= 4 && d.stress_level < 8).length;
-    const severe = mockData.filter(d => d.stress_level >= 8).length;
-    const total = mockData.length || 1;
+    const healthy = PATCH_DATA.filter(d => d.stress_level < 4).length;
+    const moderate = PATCH_DATA.filter(d => d.stress_level >= 4 && d.stress_level < 8).length;
+    const severe = PATCH_DATA.filter(d => d.stress_level >= 8).length;
+    const total = PATCH_DATA.length || 1;
     return {
       total,
       healthy,
@@ -102,8 +100,8 @@ export default function App() {
   }, []);
 
   const filteredData = useMemo(() => {
-    if (severityFilter === 'ALL') return mockData;
-    return mockData.filter(d => getSeverityMeta(d.stress_level).key === severityFilter);
+    if (severityFilter === 'ALL') return PATCH_DATA;
+    return PATCH_DATA.filter(d => getSeverityMeta(d.stress_level).key === severityFilter);
   }, [severityFilter]);
 
   useEffect(() => {
@@ -129,9 +127,7 @@ export default function App() {
     mapRef.current = map;
     overlayRef.current = overlay;
 
-    const resizeObserver = new ResizeObserver(() => {
-      map.resize();
-    });
+    const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(mapContainer.current);
 
     return () => {
@@ -177,7 +173,7 @@ export default function App() {
             onClick: info => {
               if (info.object?.position) {
                 const [lng, lat] = info.object.position;
-                setActivePatch(findNearestPatch(mockData, lng, lat));
+                setActivePatch(findNearestPatch(PATCH_DATA, lng, lat));
               }
             }
           })
@@ -226,9 +222,11 @@ export default function App() {
     });
   };
 
-  const focusSevereCore = () => {
-    setSeverityFilter('SEVERE');
-    const sample = mockData.find(d => getSeverityMeta(d.stress_level).key === 'SEVERE');
+  const handleSelectZone = zoneKey => {
+    const nextFilter = severityFilter === zoneKey ? 'ALL' : zoneKey;
+    setSeverityFilter(nextFilter);
+
+    const sample = PATCH_DATA.find(d => getSeverityMeta(d.stress_level).key === zoneKey);
     if (sample) {
       setActivePatch(sample);
       mapRef.current?.flyTo({
@@ -249,20 +247,17 @@ export default function App() {
       handleResetCamera();
       return;
     }
-
     setActiveNav(navId);
-
-    if (navId === 'dashboard') {
+    if (navId === 'layers') {
+      setShowBounds(prev => !prev);
+    } else if (navId === 'alerts' || navId === 'spectral') {
+      handleSelectZone('SEVERE');
+    } else if (navId === 'dashboard') {
       setSeverityFilter('ALL');
       handleResetCamera();
-    } else if (navId === 'layers') {
-      setShowBounds(prev => !prev);
-    } else if (navId === 'alerts') {
-      focusSevereCore();
     }
   };
 
-  const fullRightMode = FULL_RIGHT_NAVS.includes(activeNav);
   const hoveredScore = hoverInfo
     ? hoverInfo.object.colorValue ?? hoverInfo.object.elevationValue ?? 0
     : 0;
@@ -281,7 +276,7 @@ export default function App() {
         <TopBar
           totalAcres={TOTAL_ACRES}
           crs={farmBounds.crs}
-          onExportPrescription={() => exportSeverePrescriptionCSV(mockData)}
+          onExportPrescription={() => exportSeverePrescriptionCSV(PATCH_DATA)}
           onResetCamera={handleResetCamera}
         />
 
@@ -385,13 +380,13 @@ export default function App() {
             </section>
 
             <div className="bento-right-col">
-              {!fullRightMode && <SpectralCard activePatch={activePatch} />}
-              <ZoneRiskCard
+              <SpectralCard activePatch={activePatch} />
+              <AnalyticsCard
+                stats={stats}
+                totalAcres={TOTAL_ACRES}
                 activePatch={activePatch}
-                activeNav={activeNav}
-                analyticsSummary={analyticsSummary}
-                fullRightMode={fullRightMode}
-                onBackToDashboard={() => handleNavChange('dashboard')}
+                severityFilter={severityFilter}
+                onSelectZone={handleSelectZone}
               />
             </div>
           </div>

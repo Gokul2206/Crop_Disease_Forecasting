@@ -720,3 +720,286 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+/* Week 3 Analytics Panel: Segmented Tabs, Donut Chart, Chemical Anomalies & ViT Attention */
+.bento-seg-tabs {
+  display: inline-flex;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.bento-seg-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.bento-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.bento-seg-btn--active {
+  background: var(--bg-card-elevated);
+  color: var(--text-primary);
+}
+
+.bento-analytics-body,
+.bento-actions-body {
+  flex: 1;
+  min-height: 0;
+  padding: 11px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.bento-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bento-donut-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+}
+
+.bento-donut-svg {
+  width: 68px;
+  height: 68px;
+  display: block;
+}
+
+.bento-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bento-donut-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.bento-donut-sub {
+  font-size: 8.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.bento-donut-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bento-donut-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bento-risk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.bento-sub-heading {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.bento-risk-total {
+  font-size: 12px;
+  color: #fca5a5;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-risk-total strong {
+  color: #f87171;
+}
+
+.bento-risk-chip {
+  flex: 1;
+  min-width: 92px;
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-risk-chip:hover {
+  border-color: var(--border-hover);
+}
+
+.bento-risk-chip--active {
+  border-color: rgba(34, 211, 238, 0.55);
+  color: var(--text-primary);
+}
+
+.bento-dot--red { background: var(--red); }
+
+.bento-chem-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bento-chem-tag {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-chem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bento-chem-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bento-chem-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
+}
+
+.bento-chem-name {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.bento-chem-band {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-left: 4px;
+}
+
+.bento-chem-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bento-chem-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  opacity: 0.85;
+}
+
+.bento-chem-val {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-chem-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.bento-chem-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.bento-vit-chart {
+  height: 112px;
+  padding: 8px 6px 4px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 3px;
+  align-items: end;
+}
+
+.bento-vit-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.bento-vit-bar-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bento-vit-bar {
+  width: 72%;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.25s ease;
+}
+
+.bento-vit-lbl {
+  font-size: 8px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-vit-summary {
+  display: flex;
+  justify-content: space-between;
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+
+.bento-vit-note {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}

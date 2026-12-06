@@ -15,10 +15,10 @@ export default function TopBar({ totalAcres, crs, onExportPrescription, onResetC
       <div className="bento-topbar-right">
         <span className="bento-model-pill">3D-CNN + ViT Hybrid</span>
         <span className="bento-pca-pill">PCA 200→30 · 98.07%</span>
-        <button onClick={onResetCamera} className="bento-icon-btn" title="Recenter Map">
+        <button type="button" onClick={onResetCamera} className="bento-icon-btn" title="Recenter Map">
           ⌖
         </button>
-        <button onClick={onExportPrescription} className="bento-export-btn">
+        <button type="button" onClick={onExportPrescription} className="bento-export-btn">
           Export Prescription
         </button>
       </div>
