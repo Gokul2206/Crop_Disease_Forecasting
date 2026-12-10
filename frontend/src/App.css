@@ -16,6 +16,11 @@
   --radius-card: 10px;
 }
 
+.bento-app,
+.bento-app * {
+  box-sizing: border-box;
+}
+
 .bento-app {
   width: 100vw;
   height: 100vh;
@@ -26,9 +31,9 @@
   overflow: hidden;
 }
 
-/* 1. Left Fixed Icon Rail */
+/* 1. Left Fixed Navigation Rail */
 .bento-rail {
-  width: 54px;
+  width: 56px;
   background: var(--bg-rail);
   border-right: 1px solid var(--border-hairline);
   display: flex;
@@ -86,9 +91,9 @@
 }
 
 .bento-rail-btn--active {
-  color: var(--text-primary);
+  color: var(--cyan);
   background: var(--bg-card-elevated);
-  border-color: var(--border-hover);
+  border-color: rgba(34, 211, 238, 0.4);
 }
 
 .bento-rail-svg {
@@ -128,6 +133,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   flex-shrink: 0;
 }
 
@@ -135,13 +141,15 @@
 .bento-topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  min-width: 0;
 }
 
 .bento-brand {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.2px;
+  white-space: nowrap;
 }
 
 .bento-sep {
@@ -151,6 +159,9 @@
 .bento-subtitle {
   font-size: 13px;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bento-crs-tag {
@@ -161,6 +172,43 @@
   padding: 2px 7px;
   border-radius: 5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bento-api-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bento-api-pill--live {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+}
+
+.bento-api-pill--offline {
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+}
+
+.bento-api-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.bento-api-dot--live {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
 }
 
 .bento-model-pill {
@@ -171,6 +219,7 @@
   border: 1px solid rgba(34, 211, 238, 0.25);
   padding: 5px 11px;
   border-radius: 7px;
+  white-space: nowrap;
 }
 
 .bento-pca-pill {
@@ -181,6 +230,30 @@
   border: 1px solid rgba(34, 197, 94, 0.25);
   padding: 5px 10px;
   border-radius: 7px;
+  white-space: nowrap;
+}
+
+.bento-action-btn {
+  background: var(--bg-card-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.bento-action-btn:hover:not(:disabled) {
+  border-color: var(--cyan);
+  color: var(--text-primary);
+}
+
+.bento-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .bento-icon-btn {
@@ -198,7 +271,7 @@
   transition: all 0.15s ease;
 }
 
-.bento-icon-btn:hover {
+.bento-icon-btn:hover:not(:disabled) {
   border-color: var(--border-hover);
   color: var(--text-primary);
 }
@@ -208,10 +281,11 @@
   color: #f8fafc;
   border: 1px solid #486581;
   border-radius: 7px;
-  padding: 6px 14px;
-  font-size: 12.5px;
+  padding: 6px 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.15s ease;
 }
 
@@ -322,17 +396,19 @@
   height: 7px;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .bento-dot--green { background: var(--green); }
 .bento-dot--yellow { background: var(--yellow); }
+.bento-dot--red { background: var(--red); }
 
 /* 4. Two-Column Main Workspace (65% Map / 35% Analytics) */
 .bento-workspace {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 1.85fr) minmax(350px, 1fr);
   gap: 14px;
 }
 
@@ -362,19 +438,42 @@
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .bento-card-meta {
   font-size: 11.5px;
   color: var(--cyan);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Framed Map Card Toolbar & Viewport */
+/* Framed Map Card */
+.bento-map-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bento-tiling-badge {
+  font-size: 10.5px;
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .bento-map-toolbar {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .bento-tool-pill {
@@ -386,12 +485,18 @@
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
-.bento-tool-pill:hover {
+.bento-tool-pill:hover:not(:disabled) {
   border-color: var(--border-hover);
   color: var(--text-primary);
+}
+
+.bento-tool-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .bento-tool-pill--active {
@@ -412,7 +517,38 @@
   height: 100%;
 }
 
-/* Dark Custom Map Zoom Controls (replaces bright white Mapbox widget) */
+.bento-toast {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  max-width: 440px;
+}
+
+.bento-toast--success {
+  background: rgba(20, 83, 45, 0.92);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  color: #dcfce7;
+}
+
+.bento-toast--info {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: #e0f2fe;
+}
+
+.bento-toast--error {
+  background: rgba(127, 29, 29, 0.92);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fee2e2;
+}
+
 .bento-map-zoom {
   position: absolute;
   top: 12px;
@@ -452,7 +588,6 @@
   color: var(--cyan);
 }
 
-/* Subtle In-Map GPS & Legend Strip */
 .bento-map-footer-bar {
   position: absolute;
   bottom: 12px;
@@ -517,7 +652,7 @@
   margin-top: 2px;
 }
 
-/* Right Column: Spectral + Zone Risk Cards */
+/* Right Column: Split Cards OR Full Detail Panel */
 .bento-right-col {
   display: flex;
   flex-direction: column;
@@ -525,8 +660,9 @@
   min-height: 0;
 }
 
+/* Spectral Signature Card */
 .bento-spectral-card {
-  flex: 1;
+  flex: 0.95;
 }
 
 .bento-spectral-legend {
@@ -557,7 +693,7 @@
 
 .bento-chart-wrap {
   flex: 1;
-  min-height: 115px;
+  min-height: 112px;
   padding: 4px 10px 6px;
   display: flex;
   align-items: center;
@@ -599,128 +735,11 @@
   font-weight: 600;
 }
 
-/* Zone Risk & Dispatch Card */
+/* Analytics Card (Acreage Donut, Chemical Anomalies, ViT Attention, Zone Actions) */
 .bento-zone-card {
-  flex: 1.05;
-  justify-content: space-between;
+  flex: 1.1;
 }
 
-.bento-inline-link {
-  background: transparent;
-  border: none;
-  color: var(--cyan);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 4px;
-}
-
-.bento-inline-link:hover {
-  text-decoration: underline;
-}
-
-.bento-zone-list {
-  padding: 10px 14px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.bento-zone-row {
-  width: 100%;
-  text-align: left;
-  background: var(--bg-card-elevated);
-  border: 1px solid var(--border-hairline);
-  border-radius: 7px;
-  padding: 9px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-  font-family: inherit;
-}
-
-.bento-zone-row:hover {
-  border-color: var(--border-hover);
-  background: #1c2638;
-}
-
-.bento-zone-row--active {
-  border-color: rgba(34, 211, 238, 0.5);
-  background: #1a2436;
-}
-
-.bento-zone-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bento-zone-name {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.bento-zone-sub {
-  font-size: 10.5px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.bento-zone-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.bento-zone-pill--red {
-  color: #fecaca;
-  background: rgba(239, 68, 68, 0.25);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-}
-
-.bento-zone-pill--yellow {
-  color: #fef08a;
-  background: rgba(245, 183, 47, 0.22);
-  border: 1px solid rgba(245, 183, 47, 0.45);
-}
-
-.bento-zone-pill--green {
-  color: #bbf7d0;
-  background: rgba(34, 197, 94, 0.22);
-  border: 1px solid rgba(34, 197, 94, 0.45);
-}
-
-.bento-dispatch-box {
-  margin: 8px 14px 14px;
-  border: 1px solid;
-  border-radius: 8px;
-  padding: 11px 13px;
-}
-
-.bento-dispatch-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-
-.bento-dispatch-text {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-
-.bento-dispatch-gps {
-  margin-top: 6px;
-  font-size: 10.5px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-/* Week 3 Analytics Panel: Segmented Tabs, Donut Chart, Chemical Anomalies & ViT Attention */
 .bento-seg-tabs {
   display: inline-flex;
   background: var(--bg-canvas);
@@ -735,10 +754,11 @@
   color: var(--text-muted);
   border: none;
   border-radius: 5px;
-  padding: 4px 10px;
-  font-size: 11.5px;
+  padding: 4px 9px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -749,6 +769,21 @@
 .bento-seg-btn--active {
   background: var(--bg-card-elevated);
   color: var(--text-primary);
+}
+
+.bento-inline-link {
+  background: transparent;
+  border: none;
+  color: var(--cyan);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+
+.bento-inline-link:hover {
+  text-decoration: underline;
 }
 
 .bento-analytics-body,
@@ -824,6 +859,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
 }
 
 .bento-sub-heading {
@@ -846,7 +882,7 @@
 
 .bento-risk-chip {
   flex: 1;
-  min-width: 92px;
+  min-width: 88px;
   background: var(--bg-card-elevated);
   border: 1px solid var(--border-hairline);
   border-radius: 6px;
@@ -869,8 +905,6 @@
   border-color: rgba(34, 211, 238, 0.55);
   color: var(--text-primary);
 }
-
-.bento-dot--red { background: var(--red); }
 
 .bento-chem-block {
   display: flex;
@@ -900,6 +934,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   font-size: 11.5px;
 }
 
@@ -918,6 +953,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .bento-chem-badge {
@@ -947,6 +983,7 @@
   transition: width 0.25s ease;
 }
 
+/* ViT Cross-Spectrum Attention Bar Chart */
 .bento-vit-chart {
   height: 112px;
   padding: 8px 6px 4px;
@@ -1002,4 +1039,252 @@
   font-size: 10.5px;
   color: var(--text-muted);
   line-height: 1.4;
+}
+
+/* Zone Actions Tab */
+.bento-zone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bento-zone-row {
+  width: 100%;
+  text-align: left;
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  font-family: inherit;
+}
+
+.bento-zone-row:hover {
+  border-color: var(--border-hover);
+  background: #1c2638;
+}
+
+.bento-zone-row--active {
+  border-color: rgba(34, 211, 238, 0.5);
+  background: #1a2436;
+}
+
+.bento-zone-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bento-zone-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.bento-zone-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-zone-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.bento-zone-pill--red {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.bento-zone-pill--yellow {
+  color: #fef08a;
+  background: rgba(245, 183, 47, 0.22);
+  border: 1px solid rgba(245, 183, 47, 0.45);
+}
+
+.bento-zone-pill--green {
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.bento-dispatch-box {
+  border: 1px solid;
+  border-radius: 8px;
+  padding: 11px 13px;
+}
+
+.bento-dispatch-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.bento-dispatch-text {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.bento-dispatch-gps {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. Expanded Full-Right Sidebar Views (Plots & Audit Reports) */
+.bento-detail-panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.bento-back-btn {
+  background: var(--bg-card-elevated);
+  color: var(--cyan);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bento-back-btn:hover {
+  background: rgba(34, 211, 238, 0.14);
+}
+
+.bento-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bento-detail-scroll .bento-card {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.bento-detail-scroll::-webkit-scrollbar,
+.bento-analytics-body::-webkit-scrollbar,
+.bento-audit-pre::-webkit-scrollbar {
+  width: 6px;
+}
+
+.bento-detail-scroll::-webkit-scrollbar-thumb,
+.bento-analytics-body::-webkit-scrollbar-thumb,
+.bento-audit-pre::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 999px;
+}
+
+.bento-detail-block {
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bento-detail-block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bento-detail-block-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.bento-detail-caption {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.bento-plot-link {
+  display: block;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.bento-plot-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.bento-plot-missing {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 12px;
+  text-align: center;
+  background: var(--bg-canvas);
+  border-radius: 6px;
+}
+
+.bento-audit-pre {
+  margin: 0;
+  padding: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.bento-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bento-kv-item {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bento-kv-k {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.bento-kv-v {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }

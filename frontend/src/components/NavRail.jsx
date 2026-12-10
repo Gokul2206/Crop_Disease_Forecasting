@@ -4,7 +4,7 @@ export default function NavRail({ activeNav, onNavChange, severeCount }) {
   const items = [
     {
       id: 'dashboard',
-      label: 'All Zones & Chemical Anomalies',
+      label: 'GIS Dashboard (Split View)',
       icon: (
         <svg viewBox="0 0 24 24" className="bento-rail-svg">
           <path d="M3 10.5L12 3l9 7.5" />
@@ -14,7 +14,7 @@ export default function NavRail({ activeNav, onNavChange, severeCount }) {
     },
     {
       id: 'layers',
-      label: 'GIS Validation & GeoTIFF Bounds',
+      label: 'GIS, Tiling & Extraction Audits',
       icon: (
         <svg viewBox="0 0 24 24" className="bento-rail-svg">
           <polygon points="12 2 2 7 12 12 22 7 12 2" />
@@ -25,7 +25,7 @@ export default function NavRail({ activeNav, onNavChange, severeCount }) {
     },
     {
       id: 'spectral',
-      label: 'PCA Variance Plot (Week 1)',
+      label: 'Spectral, PCA & ViT Heatmaps',
       icon: (
         <svg viewBox="0 0 24 24" className="bento-rail-svg">
           <polyline points="3 17 9 11 13 15 21 7" />
@@ -35,18 +35,18 @@ export default function NavRail({ activeNav, onNavChange, severeCount }) {
     },
     {
       id: 'training',
-      label: 'Training Metrics Plot (Week 2)',
+      label: 'Training Curves & ViT Ablation Report',
       icon: (
         <svg viewBox="0 0 24 24" className="bento-rail-svg">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="8" y1="9" x2="16" y2="9" />
-          <line x1="8" y1="13" x2="14" y2="13" />
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <path d="M9 9h6v6H9z" />
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
         </svg>
       )
     },
     {
       id: 'alerts',
-      label: `${severeCount} Severe Patches & Extraction Audit`,
+      label: `${severeCount} Critical Alerts & Dispatch`,
       badge: severeCount,
       icon: (
         <svg viewBox="0 0 24 24" className="bento-rail-svg">

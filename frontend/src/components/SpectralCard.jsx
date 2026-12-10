@@ -17,12 +17,13 @@ function buildSvgPolyline(values, minVal, maxVal, xStart = 38, xEnd = 310, yTop 
     .join(' ');
 }
 
-export default function SpectralCard({ activePatch }) {
+export default function SpectralCard({ activePatch, liveSpectrum, isLoadingPatch }) {
   const meta = getSeverityMeta(activePatch?.stress_level ?? 10);
+  const specSource = liveSpectrum || activePatch;
 
   const chartModel = useMemo(() => {
-    const patchVals = activePatch?.patch_reflectance;
-    const refVals = activePatch?.healthy_reference;
+    const patchVals = specSource?.patch_reflectance;
+    const refVals = specSource?.healthy_reference;
 
     if (!Array.isArray(patchVals) || !Array.isArray(refVals) || patchVals.length < 3) {
       return { hasData: false, totalBands: 200 };
@@ -42,17 +43,17 @@ export default function SpectralCard({ activePatch }) {
 
     return {
       hasData: true,
-      totalBands: activePatch.total_bands || 200,
+      totalBands: specSource.total_bands || 200,
       healthyPoints: buildSvgPolyline(refVals, minVal, maxVal),
       patchPoints: buildSvgPolyline(patchVals, minVal, maxVal),
       yTicks
     };
-  }, [activePatch]);
+  }, [specSource]);
 
-  const ndviDisplay = activePatch?.ndvi !== undefined ? Number(activePatch.ndvi).toFixed(2) : meta.ndvi;
+  const ndviDisplay = specSource?.ndvi !== undefined ? Number(specSource.ndvi).toFixed(2) : meta.ndvi;
   const nirDisplay =
-    activePatch?.nir_delta_pct !== undefined
-      ? `${activePatch.nir_delta_pct > 0 ? '+' : ''}${Number(activePatch.nir_delta_pct).toFixed(1)}%`
+    specSource?.nir_delta_pct !== undefined
+      ? `${specSource.nir_delta_pct > 0 ? '+' : ''}${Number(specSource.nir_delta_pct).toFixed(1)}%`
       : meta.redEdgeShift;
   const confDisplay =
     activePatch?.confidence !== undefined ? `${Number(activePatch.confidence).toFixed(1)}%` : meta.confidence;
@@ -62,7 +63,11 @@ export default function SpectralCard({ activePatch }) {
       <div className="bento-card-header">
         <h2 className="bento-card-title">{chartModel.totalBands}-Band Spectral Signature</h2>
         <span className="bento-card-meta">
-          {activePatch ? `Patch #${activePatch.patch_id}` : meta.zoneName}
+          {isLoadingPatch
+            ? 'Syncing…'
+            : activePatch
+            ? `Patch #${activePatch.patch_id}${liveSpectrum ? ' · Live' : ''}`
+            : meta.zoneName}
         </span>
       </div>
 

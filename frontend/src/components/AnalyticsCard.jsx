@@ -11,6 +11,8 @@ export default function AnalyticsCard({
   stats,
   totalAcres,
   activePatch,
+  liveSpectrum,
+  liveAttention,
   severityFilter,
   onSelectZone
 }) {
@@ -20,13 +22,12 @@ export default function AnalyticsCard({
   const atRiskAcres = stats.severeAcres + stats.moderateAcres;
   const atRiskPct = ((atRiskAcres / Math.max(totalAcres, 1)) * 100).toFixed(1);
 
-  const anomalies = activePatch?.chemical_anomalies || [];
-  const vitAttn = activePatch?.vit_attention;
+  const anomalies = liveSpectrum?.chemical_anomalies || activePatch?.chemical_anomalies || [];
+  const vitAttn = liveAttention || activePatch?.vit_attention;
   const vitTokens = vitAttn?.tokens || [];
   const maxWeight = Math.max(...vitTokens.map(t => t.weight), 0.01);
   const topTokenNames = vitAttn?.top_tokens || [];
 
-  // SVG Donut Geometry (r = 26 -> circumference ≈ 163.36)
   const radius = 26;
   const circ = 2 * Math.PI * radius;
   const sevLen = (Number(stats.severePct) / 100) * circ;
@@ -104,7 +105,6 @@ export default function AnalyticsCard({
 
       {tab === 'anomalies' && (
         <div className="bento-analytics-body">
-          {/* Chart 1: Total Acreage at Risk Donut Chart */}
           <div className="bento-donut-row">
             <div className="bento-donut-wrap" title={`${atRiskAcres} acres at risk`}>
               <svg viewBox="0 0 68 68" className="bento-donut-svg">
@@ -183,7 +183,6 @@ export default function AnalyticsCard({
             </div>
           </div>
 
-          {/* Chart 2: Specific Chemical Anomalies Detected */}
           <div className="bento-chem-block">
             <div className="bento-risk-header">
               <span className="bento-sub-heading">Chemical Anomalies Detected</span>
@@ -228,7 +227,9 @@ export default function AnalyticsCard({
         <div className="bento-analytics-body">
           <div className="bento-risk-header">
             <span className="bento-sub-heading">ViT Cross-Spectrum Attention</span>
-            <span className="bento-card-meta">Patch #{activePatch?.patch_id ?? 0}</span>
+            <span className="bento-card-meta">
+              Patch #{activePatch?.patch_id ?? 0}{liveAttention ? ' · Live' : ''}
+            </span>
           </div>
 
           <div className="bento-vit-chart">
@@ -258,7 +259,7 @@ export default function AnalyticsCard({
           <div className="bento-vit-summary">
             <div className="bento-vit-stat">
               <span className="bento-metric-key">Top Tokens:</span>
-              <span className="bento-metric-val">{topTokenNames.join(', ')}</span>
+              <span className="bento-metric-val">{topTokenNames.join(', ') || '—'}</span>
             </div>
             <div className="bento-vit-stat">
               <span className="bento-metric-key">Entropy:</span>
