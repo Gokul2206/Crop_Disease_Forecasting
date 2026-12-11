@@ -1288,3 +1288,238 @@
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
+/* Keep all 4 map toolbar buttons (including GPS Bounds) visible on laptop screens */
+.bento-card-header {
+  min-height: 44px;
+  height: auto;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  gap: 8px;
+}
+
+.bento-map-toolbar {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bento-tool-pill {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+@media (max-width: 1550px) {
+  .bento-tiling-badge {
+    display: none;
+  }
+}
+/* Week 4 Day 4: Docked Historical Progression Timeline Bar */
+.bento-timeline-bar {
+  background: var(--bg-rail);
+  border-top: 1px solid var(--border-hairline);
+  padding: 9px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bento-timeline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bento-timeline-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bento-play-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.12);
+  color: var(--cyan);
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.bento-play-btn:hover {
+  background: rgba(34, 211, 238, 0.22);
+}
+
+.bento-play-btn--playing {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.bento-stage-pill {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bento-stage-pill--hist {
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.bento-stage-pill--curr {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.bento-stage-pill--fore {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.bento-timeline-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bento-timeline-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bento-timeline-desc {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bento-timeline-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.bento-tl-stat strong {
+  color: var(--text-primary);
+}
+
+.bento-tl-source {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-dim);
+}
+
+.bento-timeline-track-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bento-timeline-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.bento-timeline-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cyan);
+  border: 2px solid var(--bg-canvas);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+  cursor: pointer;
+}
+
+.bento-timeline-stops {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.bento-tl-stop {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 5px;
+  transition: all 0.15s ease;
+}
+
+.bento-tl-stop:hover {
+  color: var(--text-secondary);
+  background: var(--bg-card-elevated);
+}
+
+.bento-tl-stop-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-hover);
+  flex-shrink: 0;
+}
+
+.bento-tl-stop--active {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.bento-tl-stop--active .bento-tl-stop-dot {
+  background: var(--cyan);
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.8);
+}
+
+.bento-tl-stop--forecast.bento-tl-stop--active {
+  color: #f87171;
+}
+
+.bento-tl-stop--forecast.bento-tl-stop--active .bento-tl-stop-dot {
+  background: var(--red);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
+}

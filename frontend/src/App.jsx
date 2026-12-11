@@ -13,6 +13,7 @@ import KpiStrip from './components/KpiStrip';
 import SpectralCard from './components/SpectralCard';
 import AnalyticsCard from './components/AnalyticsCard';
 import RightDetailPanel from './components/RightDetailPanel';
+import TimelineBar from './components/TimelineBar';
 import {
   TOTAL_ACRES,
   getSeverityMeta,
@@ -23,11 +24,121 @@ import {
   runTiledInference,
   fetchPatchSpectrum,
   fetchPatchAttention,
+  fetchHistoricalTimeline,
   getStitchedMapUrl
 } from './utils/api';
 
 const FALLBACK_PATCHES = week3Analytics.patches;
 const FULL_RIGHT_NAVS = ['layers', 'spectral', 'training', 'alerts'];
+
+function buildFallbackTimeline(basePatches) {
+  const severePts = basePatches.filter(p => p.stress_level >= 7.5);
+  const refPts = severePts.length > 0 ? severePts : basePatches;
+  const cx = refPts.reduce((acc, p) => acc + p.lng, 0) / Math.max(refPts.length, 1);
+  const cy = refPts.reduce((acc, p) => acc + p.lat, 0) / Math.max(refPts.length, 1);
+
+  const dists = basePatches.map(p => Math.hypot(p.lng - cx, p.lat - cy));
+  const maxDist = Math.max(...dists, 1e-6);
+  const acresPerPatch = TOTAL_ACRES / Math.max(basePatches.length, 1);
+
+  const stages = [
+    {
+      id: 't-4',
+      label: 'T-4 Wks',
+      title: 'Baseline Canopy Scan',
+      stage: 'historical',
+      scale: 0.22,
+      description: 'Uniform chlorophyll vigor across Sector 4; minor moisture dip in central cells.'
+    },
+    {
+      id: 't-2',
+      label: 'T-2 Wks',
+      title: 'Incipient Stress Onset',
+      stage: 'historical',
+      scale: 0.52,
+      description: 'Early red-edge inflection shift emerges in Zone 4A core; invisible in RGB.'
+    },
+    {
+      id: 't-1',
+      label: 'T-1 Wk',
+      title: 'Pre-Symptomatic Spread',
+      stage: 'historical',
+      scale: 0.78,
+      description: 'NIR cellular reflectance drops across central core as buffer halo expands.'
+    },
+    {
+      id: 't0',
+      label: 'Current Scan',
+      title: 'Live 3D-CNN + ViT Inference',
+      stage: 'current',
+      scale: 1.0,
+      description: 'Active satellite pass flags pre-symptomatic fungal blight 3 weeks early.'
+    },
+    {
+      id: 't+3',
+      label: '+3 Wk Forecast',
+      title: 'Unmitigated Outbreak Projection',
+      stage: 'forecast',
+      scale: 1.38,
+      description: 'Projected blight expansion into Zone 4B buffer without preventative spray.'
+    }
+  ];
+
+  return stages.map(st => {
+    const preds = basePatches.map((p, idx) => {
+      const baseStress = Number(p.stress_level ?? 1);
+      const proximity = 1 - dists[idx] / maxDist;
+      let stress = baseStress;
+
+      if (st.stage === 'historical') {
+        stress = Math.min(10, Math.max(1, 1 + (baseStress - 1) * st.scale * (0.65 + 0.5 * proximity)));
+      } else if (st.stage === 'forecast') {
+        const boost = 3.6 * Math.pow(proximity, 1.35);
+        stress = Math.min(10, Math.max(1, baseStress * 1.15 + boost));
+      }
+
+      const clsInt = stress >= 7.5 ? 2 : stress >= 3.8 ? 1 : 0;
+      const ratio = Math.min(1.2, Math.max(0, (stress - 1) / Math.max(baseStress - 1, 2.5)));
+      const refCurve = p.healthy_reference;
+      const patchCurve =
+        Array.isArray(p.patch_reflectance) && Array.isArray(refCurve)
+          ? st.stage === 'current'
+            ? p.patch_reflectance
+            : refCurve.map((rv, i) => Number((rv + (p.patch_reflectance[i] - rv) * ratio).toFixed(4)))
+          : p.patch_reflectance;
+
+      const baseNdvi = Number(p.ndvi ?? 0.72);
+      const ndvi =
+        st.stage === 'current'
+          ? baseNdvi
+          : Number(Math.min(0.88, Math.max(0.24, 0.85 - ((stress - 1) / 9) * 0.56)).toFixed(3));
+
+      return {
+        ...p,
+        predicted_class: clsInt,
+        stress_level: Number(stress.toFixed(2)),
+        ndvi,
+        patch_reflectance: patchCurve
+      };
+    });
+
+    const moderate = preds.filter(x => x.stress_level >= 4 && x.stress_level < 8).length;
+    const severe = preds.filter(x => x.stress_level >= 8).length;
+    const avgNdvi = preds.reduce((acc, x) => acc + Number(x.ndvi ?? 0.6), 0) / Math.max(preds.length, 1);
+
+    return {
+      ...st,
+      summary: {
+        healthy: preds.length - moderate - severe,
+        moderate,
+        severe,
+        at_risk_acres: Math.round((moderate + severe) * acresPerPatch),
+        avg_ndvi: Number(avgNdvi.toFixed(3))
+      },
+      predictions: preds
+    };
+  });
+}
 
 function buildSatelliteStyle(footprint) {
   return {
@@ -79,7 +190,14 @@ export default function App() {
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
 
-  const [predictions, setPredictions] = useState(FALLBACK_PATCHES);
+  const [basePredictions, setBasePredictions] = useState(FALLBACK_PATCHES);
+  const [timelineSnapshots, setTimelineSnapshots] = useState(() =>
+    buildFallbackTimeline(FALLBACK_PATCHES)
+  );
+  const [timelineIndex, setTimelineIndex] = useState(3); // Default: Current Scan
+  const [isPlayingTimeline, setIsPlayingTimeline] = useState(false);
+  const [isTimelineLive, setIsTimelineLive] = useState(false);
+
   const [boundsData, setBoundsData] = useState(fallbackBounds);
   const [apiStatus, setApiStatus] = useState('offline');
   const [tilingMeta, setTilingMeta] = useState(null);
@@ -93,8 +211,8 @@ export default function App() {
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showBounds, setShowBounds] = useState(true);
   const [hoverInfo, setHoverInfo] = useState(null);
-  const [activePatch, setActivePatch] = useState(
-    () => FALLBACK_PATCHES.find(d => d.stress_level >= 8) || FALLBACK_PATCHES[0]
+  const [selectedPatchId, setSelectedPatchId] = useState(
+    () => (FALLBACK_PATCHES.find(d => d.stress_level >= 8) || FALLBACK_PATCHES[0]).patch_id
   );
 
   const [liveSpectrum, setLiveSpectrum] = useState(null);
@@ -105,6 +223,25 @@ export default function App() {
     is3DRef.current = is3D;
   }, [is3D]);
 
+  // Active snapshot & derived predictions for the currently selected week
+  const activeSnapshot = timelineSnapshots[timelineIndex] || null;
+  const isTimeTravel = activeSnapshot && activeSnapshot.stage !== 'current';
+
+  const predictions = useMemo(() => {
+    if (activeSnapshot?.predictions?.length) {
+      return activeSnapshot.predictions;
+    }
+    return basePredictions;
+  }, [activeSnapshot, basePredictions]);
+
+  const activePatch = useMemo(() => {
+    return (
+      predictions.find(p => p.patch_id === selectedPatchId) ||
+      predictions.find(p => p.stress_level >= 7.5) ||
+      predictions[0]
+    );
+  }, [predictions, selectedPatchId]);
+
   const showToast = useCallback((message, tone = 'info') => {
     setStatusToast({ message, tone });
     window.setTimeout(() => {
@@ -112,20 +249,39 @@ export default function App() {
     }, 4500);
   }, []);
 
+  const loadLiveTimeline = useCallback(async () => {
+    try {
+      const tl = await fetchHistoricalTimeline();
+      if (Array.isArray(tl.snapshots) && tl.snapshots.length > 0) {
+        setTimelineSnapshots(tl.snapshots);
+        setTimelineIndex(tl.meta?.default_index ?? 3);
+        setIsTimelineLive(true);
+      }
+    } catch {
+      setIsTimelineLive(false);
+    }
+  }, []);
+
   const executeTiledScan = useCallback(
     async (file = null) => {
       setIsSyncing(true);
+      setIsPlayingTimeline(false);
       try {
         const res = await runTiledInference({ file, stride: 16, batchSize: 16 });
 
         if (Array.isArray(res.predictions) && res.predictions.length > 0) {
-          setPredictions(res.predictions);
+          setBasePredictions(res.predictions);
           setTilingMeta(res.meta);
           setApiStatus('live');
-          setActivePatch(prev => {
-            const match = res.predictions.find(p => p.patch_id === prev?.patch_id);
-            return match || res.predictions.find(p => p.stress_level >= 7.5) || res.predictions[0];
-          });
+
+          if (file) {
+            // Build local progression anchored to the newly uploaded GeoTIFF
+            setTimelineSnapshots(buildFallbackTimeline(res.predictions));
+            setTimelineIndex(3);
+            setIsTimelineLive(false);
+          } else {
+            await loadLiveTimeline();
+          }
         }
 
         if (res.bounds?.footprint) {
@@ -161,17 +317,26 @@ export default function App() {
         setIsSyncing(false);
       }
     },
-    [showToast]
+    [loadLiveTimeline, showToast]
   );
 
-  // Sync live windowed tiled inference once on startup
+  // Sync live windowed tiled inference + timeline on startup
   useEffect(() => {
     executeTiledScan(null);
   }, [executeTiledScan]);
 
-  // Fetch live 200-band spectrum + ViT attention whenever selected patch changes
+  // Play / Pause timeline animation loop
   useEffect(() => {
-    if (!activePatch || apiStatus !== 'live') {
+    if (!isPlayingTimeline || timelineSnapshots.length < 2) return;
+    const timer = window.setInterval(() => {
+      setTimelineIndex(prev => (prev + 1) % timelineSnapshots.length);
+    }, 1450);
+    return () => window.clearInterval(timer);
+  }, [isPlayingTimeline, timelineSnapshots.length]);
+
+  // Fetch live 200-band spectrum + ViT attention on Current Scan (historical/forecast use snapshot curves)
+  useEffect(() => {
+    if (!activePatch || apiStatus !== 'live' || isTimeTravel) {
       setLiveSpectrum(null);
       setLiveAttention(null);
       return;
@@ -196,7 +361,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [activePatch?.patch_id, apiStatus]);
+  }, [activePatch?.patch_id, apiStatus, isTimeTravel]);
 
   const stats = useMemo(() => {
     const healthy = predictions.filter(d => d.stress_level < 4).length;
@@ -278,6 +443,10 @@ export default function App() {
             getPosition: d => [d.lng, d.lat],
             getElevationWeight: d => d.stress_level,
             getColorWeight: d => d.stress_level,
+            updateTriggers: {
+              getElevationWeight: [timelineIndex, severityFilter],
+              getColorWeight: [timelineIndex, severityFilter]
+            },
             colorRange: [
               [34, 197, 94, 185],
               [245, 183, 47, 220],
@@ -293,7 +462,8 @@ export default function App() {
             onClick: info => {
               if (info.object?.position) {
                 const [lng, lat] = info.object.position;
-                setActivePatch(findNearestPatch(predictions, lng, lat));
+                const nearest = findNearestPatch(predictions, lng, lat);
+                if (nearest) setSelectedPatchId(nearest.patch_id);
               }
             }
           })
@@ -301,7 +471,7 @@ export default function App() {
       : [];
 
     overlayRef.current.setProps({ layers });
-  }, [filteredData, predictions, showHeatmap, is3D]);
+  }, [filteredData, predictions, showHeatmap, is3D, timelineIndex, severityFilter]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -353,7 +523,7 @@ export default function App() {
 
     const sample = predictions.find(d => getSeverityMeta(d.stress_level).key === zoneKey);
     if (sample) {
-      setActivePatch(sample);
+      setSelectedPatchId(sample.patch_id);
       mapRef.current?.flyTo({
         center: [sample.lng, sample.lat],
         zoom: 13.6,
@@ -363,12 +533,19 @@ export default function App() {
     }
   };
 
+  const handleSelectTimeline = idx => {
+    setIsPlayingTimeline(false);
+    setTimelineIndex(idx);
+  };
+
   const handleNavChange = navId => {
     if (navId === 'reset') {
       setActiveNav('dashboard');
       setSeverityFilter('ALL');
       setShowHeatmap(true);
       setShowBounds(true);
+      setIsPlayingTimeline(false);
+      setTimelineIndex(3);
       handleResetCamera();
       return;
     }
@@ -383,7 +560,7 @@ export default function App() {
       setSeverityFilter('SEVERE');
       const severeSample = predictions.find(d => getSeverityMeta(d.stress_level).key === 'SEVERE');
       if (severeSample) {
-        setActivePatch(severeSample);
+        setSelectedPatchId(severeSample.patch_id);
         mapRef.current?.flyTo({
           center: [severeSample.lng, severeSample.lat],
           zoom: 13.6,
@@ -542,6 +719,15 @@ export default function App() {
                   </div>
                 )}
               </div>
+
+              <TimelineBar
+                snapshots={timelineSnapshots}
+                activeIndex={timelineIndex}
+                isPlaying={isPlayingTimeline}
+                isTimelineLive={isTimelineLive}
+                onSelectIndex={handleSelectTimeline}
+                onTogglePlay={() => setIsPlayingTimeline(prev => !prev)}
+              />
             </section>
 
             <div className="bento-right-col">
